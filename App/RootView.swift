@@ -8,7 +8,7 @@
 import SwiftUI
 import NexuswaveCore
 
-enum Route: Hashable { case account, help, about }
+enum Route: Hashable { case alarms, audio, redundancy, orders, account, help, about }
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
@@ -20,6 +20,10 @@ struct RootView: View {
             ServerView()
                 .navigationDestination(for: Route.self) { route in
                     switch route {
+                    case .alarms: AlarmsView()
+                    case .audio: AudioView()
+                    case .redundancy: RedundancyView()
+                    case .orders: OrdersView()
                     case .account: AccountView()
                     case .help: HelpView()
                     case .about: AboutView()

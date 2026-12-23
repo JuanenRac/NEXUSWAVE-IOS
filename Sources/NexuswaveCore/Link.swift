@@ -28,11 +28,18 @@ public struct Answer: Equatable, Sendable {
     public var version: String?
     public var nodes: [Node]?
     public var locked: Bool
+    /// Nil when the server did not answer them, as one older than these routes does.
+    public var alarms: Alarms?
+    public var audio: AudioChain?
+    public var redundancy: Redundancy?
 
-    public init(version: String?, nodes: [Node]?, locked: Bool) {
+    public init(version: String?, nodes: [Node]?, locked: Bool, alarms: Alarms? = nil, audio: AudioChain? = nil, redundancy: Redundancy? = nil) {
         self.version = version
         self.nodes = nodes
         self.locked = locked
+        self.alarms = alarms
+        self.audio = audio
+        self.redundancy = redundancy
     }
 }
 
@@ -78,7 +85,23 @@ public func probe(_ http: Http, _ target: Target, bearer: String?) async -> Atte
         version = String(name["version"].string.prefix(32))
     }
     let nodes = await read(http, target, "/api/v1/nodes", secret).flatMap(nodesOf)
-    return .ok(Answer(version: version, nodes: nodes, locked: false))
+    // Without the nodes there is no permission to read; the other routes are not tried.
+    if nodes == nil { return .ok(Answer(version: version, nodes: nil, locked: false)) }
+    let alarms = await read(http, target, "/api/v1/alarms", secret, limit: 524_288).flatMap(alarmsOf)
+    let audio = await read(http, target, "/api/v1/chain", secret).flatMap(audioOf)
+    let redundancy = await redundancyWithEvents(http, target, secret)
+    return .ok(Answer(version: version, nodes: nodes, locked: false, alarms: alarms, audio: audio, redundancy: redundancy))
+}
+
+private let chainsWithEvents = 4
+
+private func redundancyWithEvents(_ http: Http, _ target: Target, _ secret: String?) async -> Redundancy? {
+    guard var state = await read(http, target, "/api/v1/redundancy", secret).flatMap(redundancyOf) else { return nil }
+    for index in state.chains.indices.prefix(chainsWithEvents) {
+        let route = "/api/v1/redundancy/\(state.chains[index].id)/events"
+        if let body = await read(http, target, route, secret, limit: 262_144) { state.chains[index].events = eventsOf(body) }
+    }
+    return state
 }
 
 /// An answer older than this is no longer the current state. In seconds.

@@ -35,6 +35,8 @@ public final class AccountController: ObservableObject {
     @Published public private(set) var notice: Notice?
     /// The short reason the server gave, when it gave one.
     @Published public private(set) var detail = ""
+    /// The latest orders, as the server lists them.
+    @Published public private(set) var orders: [Sent]?
 
     private let api: ServerApi
     private let vault: CredentialVault
@@ -96,7 +98,50 @@ public final class AccountController: ObservableObject {
     public func drop() {
         epoch += 1
         session = nil
+        orders = nil
         busy = false
         clearNotice()
+    }
+
+    private func asked<Value: Sendable>(_ ask: (Session) async -> Answered<Value>, _ done: (Value) async -> Void) async {
+        guard let current = session else { return }
+        await start({ await ask(current) }) { result in
+            switch result {
+            case .ok(let value): await done(value)
+            case .expired:
+                drop()
+                notice = .expired
+            case .forbidden: notice = .forbidden
+            case .refused(let reason):
+                detail = reason
+                notice = .refused
+            case .none(let reason): notice = Notice(reason)
+            }
+        }
+    }
+
+    /// Called only from the confirmation of the screen; the server decides again.
+    public func acknowledge(_ alarm: Alarm) async {
+        guard rights.contains(.acknowledge) else { return }
+        await asked({ await api.acknowledge($0, alarm: alarm) }) { _ in notice = .done }
+    }
+
+    public func orderChain(_ chain: String, _ order: ChainOrder) async {
+        guard rights.contains(.order) else { return }
+        await asked({ await api.orderChain($0, chain: chain, order: order) }) { _ in notice = .done }
+    }
+
+    /// `allowStart` is the switch of the orders page: without it an order that switches RF on is never sent.
+    public func order(_ node: String, _ kind: OrderKind, allowStart: Bool) async {
+        guard let session, ordersFor(session.role).contains(kind), !kind.startsRf || allowStart else { return }
+        await asked({ await api.order($0, node: node, kind: kind) }) { _ in await refreshOrders(after: .orderSent) }
+    }
+
+    public func refreshOrders(after: Notice? = nil) async {
+        guard rights.contains(.order) else { return }
+        await asked({ await api.orders($0) }) { list in
+            orders = list
+            notice = after
+        }
     }
 }

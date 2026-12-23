@@ -12,6 +12,12 @@ HTTPS only, port 18543 unless another is written. A certificate made by the inst
 - "Remember me" is off by default and keeps the user and the password in the Keychain of the phone, readable only while it is unlocked and never copied to another one.
 - The role decides what is offered; the server decides again on every request.
 
+## Alarms, audio, chains and orders
+
+- Alarms, the audio chain and the main and backup chains are read with the rest of the state, every few seconds while the application is on screen. A server without one of these routes is said not to give that data.
+- Operators, technicians and administrators acknowledge alarms, order the chains and order nodes; observers and a read token only read. Restarting a node is offered to technicians and administrators only. The server decides again.
+- Every order asks for confirmation and none is kept to be sent later. `transmitter.start` is the one order that switches RF on: a switch that is off on every visit (and after leaving the application) has to be on, and only that order carries `confirm`.
+
 ## Differences from the Android application
 
 - There is no Apple Watch application, so the session is not handed over to a watch.

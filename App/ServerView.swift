@@ -83,6 +83,15 @@ struct ServerView: View {
     }
 
     @ViewBuilder private var menu: some View {
+        let view = model.view
+        let pending = view.answer?.alarms?.active.filter { !$0.acknowledged }.count ?? 0
+        if view.connection == .connected && pending > 0 {
+            Text(strings("alarms_pending", String(pending))).foregroundStyle(Color(rgb: theme.error))
+        }
+        NavigationLink(strings["alarms"], value: Route.alarms)
+        NavigationLink(strings["audio_rds"], value: Route.audio)
+        NavigationLink(strings["redundancy"], value: Route.redundancy)
+        if account.rights.contains(.order) { NavigationLink(strings["orders"], value: Route.orders) }
         if let session = account.session {
             Text(strings("signed_in_as", session.name, strings[roleKey(session.role)]))
         }
