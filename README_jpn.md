@@ -31,7 +31,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**現状:** バージョン0.0.1。骨組みに加えて、動作する最初の部品があり、PC上の自動テストでのみ確認しています。以下のその他の機能は予定です。実機では何も試していません。
+**現状:** バージョン 0.0.1。アプリは実装済みで、macOS での単体テストと iPhone シミュレーター向けのビルドがあります。iPhone の実機や導入済みサーバーでは試しておらず、実際のハードウェアでは何も試していません。
 
 ## 概要
 
@@ -78,7 +78,9 @@ NEXUSWAVEは、アナログFM放送を生成、処理、配信、監視、制御
 git clone https://github.com/JuanenRac/NEXUSWAVE-IOS.git
 cd NEXUSWAVE-IOS
 python tools/nexuswave_ci_validate.py
-python tools/nexuswave_project_tool.py build-test .
+swift test
+# On a Mac, to open the app in Xcode:
+brew install xcodegen && xcodegen generate
 ```
 
 ## 基本ルール

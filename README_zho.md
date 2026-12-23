@@ -31,7 +31,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**现状：** 0.0.1 版本。除骨架外，已有首批可运行的部分，仅在 PC 上通过自动化测试验证；下述其余功能均为计划内容。尚未在真实硬件上做任何试验。
+**当前状态：** 版本 0.0.1。应用已编写完成，在 macOS 上运行单元测试，并为 iPhone 模拟器构建。尚未在 iPhone 上或对接已安装的服务器试用，也未在任何真实硬件上试用。
 
 ## 概述
 
@@ -78,7 +78,9 @@ NEXUSWAVE 是用于生成、处理、分发、监测和控制模拟调频广播�
 git clone https://github.com/JuanenRac/NEXUSWAVE-IOS.git
 cd NEXUSWAVE-IOS
 python tools/nexuswave_ci_validate.py
-python tools/nexuswave_project_tool.py build-test .
+swift test
+# On a Mac, to open the app in Xcode:
+brew install xcodegen && xcodegen generate
 ```
 
 ## 基本规则

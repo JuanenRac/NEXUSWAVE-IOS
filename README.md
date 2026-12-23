@@ -31,7 +31,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**Where it stands:** version 0.0.1. Beyond the skeleton there are first working pieces, tried only with automated tests on a PC; the rest of the features below are planned. Nothing has been tried on real hardware.
+**Where it stands:** version 0.0.1. The application is written and has unit tests run on macOS and a build for the iPhone simulator. It has not been tried on an iPhone or against an installed server, and nothing has been tried on real hardware.
 
 ## Overview
 
@@ -78,7 +78,9 @@ Clone the repository and run the check and the tests (Python 3.11 or newer; the 
 git clone https://github.com/JuanenRac/NEXUSWAVE-IOS.git
 cd NEXUSWAVE-IOS
 python tools/nexuswave_ci_validate.py
-python tools/nexuswave_project_tool.py build-test .
+swift test
+# On a Mac, to open the app in Xcode:
+brew install xcodegen && xcodegen generate
 ```
 
 ## Ground rules
