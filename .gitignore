@@ -16,3 +16,9 @@ sdkconfig.old
 managed_components/
 secrets/*
 !secrets/README.md
+.build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+Generated/

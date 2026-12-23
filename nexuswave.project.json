@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "ecosystem": "NEXUSWAVE",
+  "name": "NEXUSWAVE-IOS",
+  "version": "0.0.1",
+  "role": "Remote operation and monitoring from an iPhone",
+  "stack": "Swift + SwiftUI",
+  "technologies": [
+    "Swift",
+    "SwiftUI",
+    "XcodeGen"
+  ],
+  "deployment_target": "iPhone and iPad, iOS 16 or newer",
+  "maturity": "scaffolding",
+  "evidence": "none",
+  "hardware_bound": false,
+  "family": "Clients",
+  "parent": null,
+  "native_version": "0.0.1",
+  "build": "swift test",
+  "notes": "Port of NEXUSWAVE-ANDROID, HTTPS only, with unit tests on macOS and a build for the iPhone simulator. Not tried on an iPhone or against an installed server; nothing has been tried on real hardware."
+}
