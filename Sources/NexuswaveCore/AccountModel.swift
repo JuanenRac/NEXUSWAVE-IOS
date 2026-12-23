@@ -72,3 +72,60 @@ public enum Answered<Value: Sendable>: Sendable {
     case refused(String)
     case none(Lost)
 }
+
+public struct Program: Equatable, Sendable {
+    public let id: String
+    public let installed: String?
+    public let canRestore: Bool
+}
+
+/// A package the server has checked and would install.
+public struct Plan: Equatable, Sendable {
+    public let id: String
+    public let component: String
+    public let version: String
+    public let current: String?
+    public let installable: Bool
+}
+
+/// What the server says about updates. Anything it does not say is off.
+public struct UpdateStatus: Equatable, Sendable {
+    public var enabled: Bool
+    public var github = false
+    public var upload = false
+    public var busy = false
+    public var programs: [Program] = []
+    public var plan: Plan?
+    public var report: String?
+}
+
+public enum Checked: Equatable, Sendable { case planReady, upToDate }
+
+/// A package and its signature as chosen on the phone.
+public struct Upload: Equatable, Sendable {
+    public let component: String
+    public let signature: String
+    public let file: URL
+
+    public init(component: String, signature: String, file: URL) {
+        self.component = component
+        self.signature = signature
+        self.file = file
+    }
+}
+
+public let packageMaxBytes = 100 * 1024 * 1024
+public let signatureMaxBytes = 4_096
+public let passphraseMin = 12
+public let backupMaxBytes = 8 * 1024 * 1024
+
+/// The program a package is for, from its name; nil when it is not a package of this system.
+public func componentOfPackage(_ fileName: String) -> String? {
+    for component in ["server", "studio"] {
+        let prefix = "nexuswave-\(component)-"
+        guard fileName.hasPrefix(prefix), fileName.hasSuffix(".tgz") else { continue }
+        let version = fileName.dropFirst(prefix.count).dropLast(4).split(separator: ".", omittingEmptySubsequences: false)
+        if version.count == 3 && version.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) { return component }
+    }
+    return nil
+}

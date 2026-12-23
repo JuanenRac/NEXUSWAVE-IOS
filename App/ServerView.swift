@@ -96,6 +96,8 @@ struct ServerView: View {
             Text(strings("signed_in_as", session.name, strings[roleKey(session.role)]))
         }
         NavigationLink(strings[account.session == nil ? "sign_in" : "account"], value: Route.account)
+        if account.rights.contains(.seeUpdates) { NavigationLink(strings["updates"], value: Route.updates) }
+        if account.rights.contains(.backup) { NavigationLink(strings["backup"], value: Route.backup) }
         HStack(spacing: 16) {
             NavigationLink(strings["help"], value: Route.help)
             NavigationLink(strings["about"], value: Route.about)

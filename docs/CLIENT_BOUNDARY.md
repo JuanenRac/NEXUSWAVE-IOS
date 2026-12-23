@@ -18,6 +18,11 @@ HTTPS only, port 18543 unless another is written. A certificate made by the inst
 - Operators, technicians and administrators acknowledge alarms, order the chains and order nodes; observers and a read token only read. Restarting a node is offered to technicians and administrators only. The server decides again.
 - Every order asks for confirmation and none is kept to be sent later. `transmitter.start` is the one order that switches RF on: a switch that is off on every visit (and after leaving the application) has to be on, and only that order carries `confirm`.
 
+## Updates and backup
+
+- Administrators and technicians see updates; only an administrator installs, goes back and makes backups. Updates do what the server has switched on, and installing or going back asks for confirmation.
+- A backup is received encrypted and saved where the person chooses. Restoring is left to the console.
+
 ## Differences from the Android application
 
 - There is no Apple Watch application, so the session is not handed over to a watch.

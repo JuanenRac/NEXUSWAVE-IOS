@@ -8,7 +8,7 @@
 import SwiftUI
 import NexuswaveCore
 
-enum Route: Hashable { case alarms, audio, redundancy, orders, account, help, about }
+enum Route: Hashable { case alarms, audio, redundancy, orders, account, updates, backup, help, about }
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
@@ -25,6 +25,8 @@ struct RootView: View {
                     case .redundancy: RedundancyView()
                     case .orders: OrdersView()
                     case .account: AccountView()
+                    case .updates: UpdatesView()
+                    case .backup: BackupView()
                     case .help: HelpView()
                     case .about: AboutView()
                     }
