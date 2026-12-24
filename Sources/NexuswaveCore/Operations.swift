@@ -28,22 +28,37 @@ public struct Alarm: Equatable, Sendable {
     public let message: String
     public let acknowledged: Bool
     public let acknowledgedBy: String
+    public let sinceMs: Int
 
-    public init(_ node: String, _ code: String, _ severity: Severity, _ message: String, _ acknowledged: Bool, _ acknowledgedBy: String) {
+    public init(_ node: String, _ code: String, _ severity: Severity, _ message: String, _ acknowledged: Bool, _ acknowledgedBy: String,
+                sinceMs: Int = 0) {
         self.node = node
         self.code = code
         self.severity = severity
         self.message = message
         self.acknowledged = acknowledged
         self.acknowledgedBy = acknowledgedBy
+        self.sinceMs = sinceMs
     }
 }
 
+/// `actor` is who acknowledged it; empty for the other kinds.
 public struct AlarmChange: Equatable, Sendable {
     public let node: String
     public let code: String
     public let severity: Severity
     public let kind: String
+    public let atMs: Int
+    public let actor: String
+
+    public init(node: String, code: String, severity: Severity, kind: String, atMs: Int = 0, actor: String = "") {
+        self.node = node
+        self.code = code
+        self.severity = severity
+        self.kind = kind
+        self.atMs = atMs
+        self.actor = actor
+    }
 }
 
 public struct Alarms: Equatable, Sendable {
@@ -113,12 +128,47 @@ public func alarmsOf(_ body: String) -> Alarms? {
             let code = item["code"].string
             guard let severity = severityOf(item["severity"].string), isIdentifier(node), isCode(code) else { return nil }
             return Alarm(node, code, severity, String(item["message"].string.prefix(256)), item["acknowledged"].bool,
-                         String(item["acknowledged_by"].string.prefix(64)))
+                         String(item["acknowledged_by"].string.prefix(64)), sinceMs: item["since_ms"].int ?? 0)
         },
         history: history.compactMap { item in
             guard let severity = severityOf(item["severity"].string) else { return nil }
-            return AlarmChange(node: item["node_id"].string, code: item["code"].string, severity: severity, kind: item["kind"].string)
+            return AlarmChange(node: item["node_id"].string, code: item["code"].string, severity: severity, kind: item["kind"].string,
+                               atMs: item["at_ms"].int ?? 0, actor: String(item["actor"].string.prefix(64)))
         })
+}
+
+/// NEXUSWAVE-MONITORING ends the message of an alarm of simulated readings with this mark.
+private let simulatedMark = "[simulated]"
+
+public struct Reading: Equatable, Sendable {
+    public let text: String
+    public let simulated: Bool
+}
+
+/// The reading a message holds, without the mark, and whether it had it.
+public func readingOf(_ message: String) -> Reading {
+    let text = message.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard text.hasSuffix(simulatedMark) else { return Reading(text: text, simulated: false) }
+    return Reading(text: String(text.dropLast(simulatedMark.count)).trimmingCharacters(in: .whitespacesAndNewlines), simulated: true)
+}
+
+/// "8 s", "2 min 5 s" or "3 h 20 min": the unit symbols are the same in the eight languages.
+public func durationText(_ ms: Int) -> String {
+    let seconds = (max(0, ms) + 500) / 1000
+    if seconds < 60 { return "\(seconds) s" }
+    if seconds < 3600 { return "\(seconds / 60) min \(seconds % 60) s" }
+    return "\(seconds / 3600) h \(seconds / 60 % 60) min"
+}
+
+/// For the "cleared" entry at `index` of a history that is newest first: how long the alarm was active. A change of severity
+/// raises it again, so the oldest "raised" since the previous "cleared" counts. Nil when the entry is not a clearing or its
+/// beginning is no longer in the history.
+public func lastedMs(_ history: [AlarmChange], _ index: Int) -> Int? {
+    guard history.indices.contains(index), history[index].kind == "cleared" else { return nil }
+    let end = history[index]
+    let before = history[(index + 1)...].filter { $0.node == end.node && $0.code == end.code }.prefix { $0.kind != "cleared" }
+    guard let began = before.last(where: { $0.kind == "raised" }) else { return nil }
+    return end.atMs - began.atMs
 }
 
 public func audioOf(_ body: String) -> AudioChain? {

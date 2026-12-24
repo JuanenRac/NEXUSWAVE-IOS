@@ -19,6 +19,35 @@ final class OperationsParsingTests: XCTestCase {
         XCTAssertNil(alarmsOf("<html>"))
     }
 
+    func testTheReadingTheTimeAndThePersonOfAnAlarmAreRead() {
+        let alarms = alarmsOf("""
+        {"active":[{"node_id":"mpx-1","code":"level_silence","severity":"critical","acknowledged":false,"message":"level_dbfs -70 [simulated]",
+        "since_ms":5,"updated_ms":6}],"history":[{"node_id":"mpx-1","code":"level_silence","severity":"critical","kind":"acknowledged",
+        "at_ms":1766000000000,"actor":"ana"}]}
+        """)
+        XCTAssertEqual(alarms?.active.first?.sinceMs, 5)
+        XCTAssertEqual(alarms?.history, [AlarmChange(node: "mpx-1", code: "level_silence", severity: .critical, kind: "acknowledged",
+                                                     atMs: 1_766_000_000_000, actor: "ana")])
+        XCTAssertEqual(readingOf(alarms?.active.first?.message ?? ""), Reading(text: "level_dbfs -70", simulated: true))
+        XCTAssertEqual(readingOf("[simulated]"), Reading(text: "", simulated: true))
+        XCTAssertEqual(readingOf("temperature 70"), Reading(text: "temperature 70", simulated: false))
+    }
+
+    func testAClearedAlarmSaysHowLongItWasActive() {
+        func at(_ kind: String, _ ms: Int, _ code: String = "level_silence") -> AlarmChange {
+            AlarmChange(node: "mpx-1", code: code, severity: .critical, kind: kind, atMs: ms)
+        }
+        let history = [
+            at("cleared", 200_000), at("raised", 90_000), at("raised", 80_000, "level_high"), at("acknowledged", 70_000),
+            at("raised", 60_000), at("cleared", 50_000), at("raised", 10_000),
+        ]
+        XCTAssertEqual(lastedMs(history, 0), 140_000)
+        XCTAssertEqual(lastedMs(history, 5), 40_000)
+        XCTAssertNil(lastedMs(history, 1))
+        XCTAssertNil(lastedMs([at("cleared", 5)], 0))
+        XCTAssertEqual([8_200, 125_000, 12_000_000, -5].map(durationText), ["8 s", "2 min 5 s", "3 h 20 min", "0 s"])
+    }
+
     func testANodeWithoutLevelIsNotInvented() {
         let chain = audioOf("""
         {"simulated":false,"nodes":[{"node_id":"a","level_dbfs":-12.5,"clock_drift_ppm":1.5,"rtp":{"received":10,"lost":1,"reordered":2},

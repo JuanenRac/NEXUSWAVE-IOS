@@ -60,6 +60,19 @@ struct AlarmsView: View {
         kind == "raised" ? "kind_raised" : kind == "acknowledged" ? "kind_acknowledged" : "kind_cleared"
     }
 
+    /// Date and time as the phone writes them.
+    private func timeText(_ ms: Int) -> String {
+        Date(timeIntervalSince1970: Double(ms) / 1000).formatted(date: .numeric, time: .standard)
+    }
+
+    private func details(_ change: AlarmChange, lasted: Int?) -> String {
+        var told: [String] = []
+        if change.atMs > 0 { told.append(timeText(change.atMs)) }
+        if !change.actor.isEmpty { told.append(strings("acknowledged_by", change.actor)) }
+        if let lasted { told.append(strings("alarm_lasted", durationText(lasted))) }
+        return told.joined(separator: " \u{00b7} ")
+    }
+
     var body: some View {
         Page(title: strings["alarms"]) {
             NoticeLine()
@@ -69,9 +82,11 @@ struct AlarmsView: View {
                     row(alarm)
                 }
                 if !alarms.history.isEmpty { Text(strings["history"]).font(.headline) }
-                ForEach(Array(alarms.history.prefix(10).enumerated()), id: \.offset) { _, change in
+                ForEach(Array(alarms.history.prefix(10).enumerated()), id: \.offset) { index, change in
                     Text(strings("alarm_line", strings[kindKey(change.kind)], change.node,
                                  AlarmCatalogue.text(change.code, strings.language).title)).font(.footnote)
+                    let told = details(change, lasted: lastedMs(alarms.history, index))
+                    if !told.isEmpty { Text(told).font(.footnote) }
                 }
             }
         }
@@ -86,7 +101,10 @@ struct AlarmsView: View {
             Text(strings("alarm_line", strings["severity_" + alarm.severity.rawValue], alarm.node, words.title))
                 .foregroundStyle(Color(rgb: alarm.severity == .critical ? theme.error : theme.text))
             if !words.action.isEmpty { Text(words.action).font(.footnote) }
-            if !alarm.message.isEmpty { Text(alarm.message).font(.footnote) }
+            let reading = readingOf(alarm.message)
+            if !reading.text.isEmpty { Text(strings("alarm_reading", reading.text)).font(.footnote) }
+            if reading.simulated { Text(strings["simulated_data"]).font(.footnote) }
+            if alarm.sinceMs > 0 { Text(strings("alarm_since", timeText(alarm.sinceMs))).font(.footnote) }
             if alarm.acknowledged {
                 Text(strings("acknowledged_by", alarm.acknowledgedBy.isEmpty ? "-" : alarm.acknowledgedBy))
             } else if account.rights.contains(.acknowledge) {
