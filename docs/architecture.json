@@ -1,0 +1,13 @@
+{
+  "inputs": [
+    "Operator"
+  ],
+  "repository": "NEXUSWAVE-IOS",
+  "modules": [
+    "NexuswaveCore package",
+    "SwiftUI screens"
+  ],
+  "outputs": [
+    "NEXUSWAVE-SERVER"
+  ]
+}
