@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The CI runs on pushes to main only, as in the other repositories.
+
 ## [0.0.1] - First version of the iPhone application
 
 ### Added
