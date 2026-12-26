@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Project manifest: maturity `functional` and evidence `simulator`, shown by the README files and the banner. Tried with automated tests and simulation, not on real hardware.
+
 ### Changed
 
 - The CI runs on pushes to main only, as in the other repositories.

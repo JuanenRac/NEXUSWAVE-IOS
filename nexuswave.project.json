@@ -11,8 +11,8 @@
     "XcodeGen"
   ],
   "deployment_target": "iPhone and iPad, iOS 16 or newer",
-  "maturity": "scaffolding",
-  "evidence": "none",
+  "maturity": "functional",
+  "evidence": "simulator",
   "hardware_bound": false,
   "family": "Clients",
   "parent": null,
